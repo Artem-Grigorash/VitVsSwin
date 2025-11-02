@@ -7,8 +7,8 @@ import torch.nn as nn
 class FreezeStrategy(Enum):
     """Enum describing backbone freezing strategies."""
     NO = "no"
-    LAST = "last"          # freeze entire backbone, train classifier head only
-    PCT70 = "freeze_70"    # freeze first 70% of backbone params
+    LAST = "last"  # freeze entire backbone, train classifier head only
+    PCT70 = "freeze_70"  # freeze first 70% of backbone params
 
 
 def _parse_freeze_strategy(freeze: Optional[FreezeStrategy]) -> FreezeStrategy:
@@ -18,12 +18,14 @@ def _parse_freeze_strategy(freeze: Optional[FreezeStrategy]) -> FreezeStrategy:
 def apply_freeze(model: nn.Module, classifier_prefixes: Tuple[str, ...], strategy: Optional[FreezeStrategy]) -> None:
     strategy: FreezeStrategy = _parse_freeze_strategy(freeze=strategy)
 
+    if strategy == FreezeStrategy.NO:
+        for p in model.parameters():
+            p.requires_grad = True
+        return
+
     for name, p in model.named_parameters():
         if name.startswith(classifier_prefixes):
             p.requires_grad = True
-
-    if strategy == FreezeStrategy.NO:
-        return
 
     backbone_params = [(n, p) for n, p in model.named_parameters() if not n.startswith(classifier_prefixes)]
 

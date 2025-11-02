@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 
 from dataset_preparation import build_splits, make_loaders, get_device
-from models import make_resnet, make_vit, make_swin
+from models import make_resnet, make_vit, make_swin, make_clip
 from train_and_eval import train_one_epoch, evaluate
 from freeze_utils import FreezeStrategy, apply_freeze
 from lora_utils import apply_lora
@@ -66,6 +66,7 @@ if __name__ == "__main__":
         ("ResNet18", make_resnet),
         ("ViT_B_16", make_vit),
         ("Swin_T", make_swin),
+        ("Clip_b_16", make_clip),
     ]
 
     # Classifier head prefixes for each model to keep trainable when freezing
@@ -73,6 +74,7 @@ if __name__ == "__main__":
         "ResNet18": ("fc",),
         "ViT_B_16": ("heads.head",),
         "Swin_T": ("head",),
+        "Clip_b_16": ("classifier",),
     }
 
     # All freeze strategies to evaluate
@@ -90,10 +92,10 @@ if __name__ == "__main__":
             model = maker()
             apply_freeze(model, cls_prefix[name], strat)
             # Only apply LoRA to models compatible with PEFT (skip torchvision ResNet)
-            if lora and name in ("ViT_B_16", "Swin_T"):
+            if lora:
                 model = apply_lora(model, model_name=name)
 
-            suffix = "+LORA" if (lora and name in ("ViT_B_16", "Swin_T")) else ""
+            suffix = "+LORA" if lora else ""
             tag = f"{name} [{strat.value}{suffix}]"
             acc = run_model(model, tag, train_loader, val_loader, test_loader)
             results[tag] = acc
