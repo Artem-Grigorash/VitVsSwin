@@ -1,10 +1,12 @@
 import torch
 
+from dataset_preparation import get_device
+
 # -----------------------------------------------------------------------------
 # This file needs to create training and evaluation functions.
 # -----------------------------------------------------------------------------
 
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+DEVICE = get_device()
 
 def train_one_epoch(model, loader, optimizer, scaler, criterion):
     model.train()
@@ -13,7 +15,7 @@ def train_one_epoch(model, loader, optimizer, scaler, criterion):
         xb, yb = xb.to(DEVICE, non_blocking=True), yb.to(DEVICE, non_blocking=True)
 
         optimizer.zero_grad(set_to_none=True)
-        use_amp = (DEVICE == "cuda")
+        use_amp = (DEVICE.type == "cuda")
         with torch.amp.autocast(device_type="cuda", enabled=use_amp):
             logits = model(xb)
             loss = criterion(logits, yb)
@@ -39,7 +41,7 @@ def evaluate(model, loader, criterion):
     total, correct, total_loss = 0, 0, 0.0
     for xb, yb in loader:
         xb, yb = xb.to(DEVICE, non_blocking=True), yb.to(DEVICE, non_blocking=True)
-        with torch.amp.autocast(device_type="cuda", enabled=(DEVICE == "cuda")):
+        with torch.amp.autocast(device_type="cuda", enabled=(DEVICE.type == "cuda")):
             logits = model(xb)
             loss = criterion(logits, yb)
         total_loss += loss.item() * xb.size(0)

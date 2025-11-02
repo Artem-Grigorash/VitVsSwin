@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 
-from dataset_preparation import build_splits, make_loaders
+from dataset_preparation import build_splits, make_loaders, get_device
 from models import make_resnet, make_vit, make_swin
 from train_and_eval import train_one_epoch, evaluate
 
@@ -10,10 +10,10 @@ from train_and_eval import train_one_epoch, evaluate
 # ----------------------------------------------
 
 EPOCHS = 25
-LR = 3e-4
+LR = 1e-4
 WEIGHT_DECAY = 0.05
 SEED = 42
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+DEVICE = get_device()
 PATIENCE = 25
 MIN_DELTA = 1e-3
 
@@ -22,7 +22,7 @@ def run_model(model, name, train_loader, val_loader, test_loader):
     model = model.to(DEVICE)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
     criterion = nn.CrossEntropyLoss()
-    scaler = torch.amp.GradScaler("cuda") if DEVICE == "cuda" else None
+    scaler = torch.amp.GradScaler("cuda") if DEVICE.type == "cuda" else None
 
     best_val, best_state = -float("inf"), None
     patience_ctr = 0

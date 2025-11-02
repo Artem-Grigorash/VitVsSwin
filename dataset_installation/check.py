@@ -1,5 +1,6 @@
 from torchvision.datasets import STL10
 from torchvision import transforms
+from torch.utils import data
 import matplotlib.pyplot as plt
 
 # ----------------------------------------------------------------------------------------------
@@ -10,7 +11,7 @@ import matplotlib.pyplot as plt
 # Image shape: torch.Size([3, 96, 96])
 # ----------------------------------------------------------------------------------------------
 
-dataset = STL10(
+dataset: data.Dataset = STL10(
     root="../data",
     split="train",
     download=False,
