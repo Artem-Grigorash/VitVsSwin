@@ -1,12 +1,9 @@
 import torch.nn as nn
 from torchvision.models import (
     resnet18,
-    vit_b_16,
-    swin_t,
-    ResNet18_Weights,
-    ViT_B_16_Weights,
-    Swin_T_Weights,
+    ResNet18_Weights, swin_t, Swin_T_Weights, vit_b_16, ViT_B_16_Weights,
 )
+from transformers import ViTForImageClassification, SwinForImageClassification
 
 
 # -----------------------------------------------------------------------------

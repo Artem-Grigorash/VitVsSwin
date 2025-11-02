@@ -5,6 +5,7 @@ from dataset_preparation import build_splits, make_loaders, get_device
 from models import make_resnet, make_vit, make_swin
 from train_and_eval import train_one_epoch, evaluate
 from freeze_utils import FreezeStrategy, apply_freeze
+from lora_utils import apply_lora
 
 # ----------------------------------------------
 # This is the main file with model training
@@ -76,17 +77,24 @@ if __name__ == "__main__":
 
     # All freeze strategies to evaluate
     strategies = [
-        FreezeStrategy.NO,
-        FreezeStrategy.LAST,
-        FreezeStrategy.PCT70,
+        (FreezeStrategy.NO, False),
+        (FreezeStrategy.NO, True),
+        (FreezeStrategy.LAST, False),
+        (FreezeStrategy.PCT70, False),
     ]
 
     results = {}
     for name, maker in models:
-        for strat in strategies:
+        for strat, lora in strategies:
+
             model = maker()
             apply_freeze(model, cls_prefix[name], strat)
-            tag = f"{name} [{strat.value}]"
+            # Only apply LoRA to models compatible with PEFT (skip torchvision ResNet)
+            if lora and name in ("ViT_B_16", "Swin_T"):
+                model = apply_lora(model, model_name=name)
+
+            suffix = "+LORA" if (lora and name in ("ViT_B_16", "Swin_T")) else ""
+            tag = f"{name} [{strat.value}{suffix}]"
             acc = run_model(model, tag, train_loader, val_loader, test_loader)
             results[tag] = acc
 
