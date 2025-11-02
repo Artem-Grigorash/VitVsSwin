@@ -1,12 +1,9 @@
 import torch.nn as nn
 from torchvision.models import (
     resnet18,
-    vit_b_16,
-    swin_t,
-    ResNet18_Weights,
-    ViT_B_16_Weights,
-    Swin_T_Weights,
+    ResNet18_Weights, swin_t, Swin_T_Weights, vit_b_16, ViT_B_16_Weights,
 )
+from transformers import ViTForImageClassification, SwinForImageClassification, CLIPModel, CLIPVisionModel
 
 
 # -----------------------------------------------------------------------------
@@ -33,3 +30,24 @@ def make_swin():
     in_f = model.head.in_features
     model.head = nn.Linear(in_f, 2)
     return model
+
+class CLIPVisionClassifier(nn.Module):
+    def __init__(self, pretrained_id: str = "openai/clip-vit-base-patch16", num_classes: int = 2):
+        super().__init__()
+        self.vision = CLIPVisionModel.from_pretrained(pretrained_id)
+        hidden = self.vision.config.hidden_size  # 768 for ViT-B/16
+        self.classifier = nn.Linear(hidden, num_classes)
+
+    def forward(self, pixel_values):
+        out = self.vision(pixel_values=pixel_values)
+        pooled = out.pooler_output  # (B, hidden_size)
+        return self.classifier(pooled)
+
+def make_clip():
+    model = CLIPVisionClassifier(pretrained_id="openai/clip-vit-base-patch16", num_classes=2)
+    # print(model)
+    return model
+
+
+if __name__ == '__main__':
+    make_clip()
