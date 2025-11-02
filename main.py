@@ -4,6 +4,7 @@ import torch.nn as nn
 from dataset_preparation import build_splits, make_loaders, get_device
 from models import make_resnet, make_vit, make_swin
 from train_and_eval import train_one_epoch, evaluate
+from freeze_utils import FreezeStrategy, apply_freeze
 
 # ----------------------------------------------
 # This is the main file with model training
@@ -14,7 +15,7 @@ LR = 1e-4
 WEIGHT_DECAY = 0.05
 SEED = 42
 DEVICE = get_device()
-PATIENCE = 25
+PATIENCE = 10
 MIN_DELTA = 1e-3
 
 
@@ -59,16 +60,35 @@ if __name__ == "__main__":
     train_set, val_set, test_set = build_splits()
     train_loader, val_loader, test_loader = make_loaders(train_set, val_set, test_set)
 
+    # Model factories so each strategy starts from a fresh model instance
     models = [
-        ("ResNet18", make_resnet()),
-        ("ViT_B_16", make_vit()),
-        ("Swin_T", make_swin()),
+        ("ResNet18", make_resnet),
+        ("ViT_B_16", make_vit),
+        ("Swin_T", make_swin),
+    ]
+
+    # Classifier head prefixes for each model to keep trainable when freezing
+    cls_prefix = {
+        "ResNet18": ("fc",),
+        "ViT_B_16": ("heads.head",),
+        "Swin_T": ("head",),
+    }
+
+    # All freeze strategies to evaluate
+    strategies = [
+        FreezeStrategy.NO,
+        FreezeStrategy.LAST,
+        FreezeStrategy.PCT70,
     ]
 
     results = {}
-    for name, model in models:
-        acc = run_model(model, name, train_loader, val_loader, test_loader)
-        results[name] = acc
+    for name, maker in models:
+        for strat in strategies:
+            model = maker()
+            apply_freeze(model, cls_prefix[name], strat)
+            tag = f"{name} [{strat.value}]"
+            acc = run_model(model, tag, train_loader, val_loader, test_loader)
+            results[tag] = acc
 
     print("\n=== Final accuracy (test acc) ===")
     for k, v in results.items():
